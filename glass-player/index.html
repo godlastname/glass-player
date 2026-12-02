@@ -378,6 +378,7 @@ async function load(id,autoplay){
   const s=S(id);if(!s)return;cur=s;const f=await getFile(id);if(!f){toast('Song file missing');return}
   if(curURL)URL.revokeObjectURL(curURL);curURL=URL.createObjectURL(f);au.src=curURL;au.playbackRate=s.kind==='rec'?recRate:1;
   if(autoplay){try{await au.play()}catch(e){}}
+  msHandlers();
   paintNow();render();
   if('mediaSession' in navigator){const u=coverURL(s);try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:sub(s),album:s.album||ctxName,artwork:u?[{src:u,sizes:'512x512',type:s.cover.type}]:[]})}catch(e){}}
 }
@@ -392,8 +393,10 @@ au.ontimeupdate=()=>{const p=au.duration?au.currentTime/au.duration:0;$('#mBar')
   if(!seeking){$('#seek').value=Math.round(p*1000);$('#seek').style.setProperty('--p',(p*100)+'%');$('#tCur').textContent=fmt(au.currentTime)}
   $('#tDur').textContent=fmt(au.duration||(cur&&cur.dur));
   if('mediaSession' in navigator&&au.duration&&navigator.mediaSession.setPositionState){try{navigator.mediaSession.setPositionState({duration:au.duration,position:au.currentTime,playbackRate:1})}catch(e){}}};
-if('mediaSession' in navigator){const ms=navigator.mediaSession;try{ms.setActionHandler('play',()=>au.play());ms.setActionHandler('pause',()=>au.pause());
-  ms.setActionHandler('nexttrack',()=>nextT(true));ms.setActionHandler('previoustrack',prevT);ms.setActionHandler('seekto',e=>{au.currentTime=e.seekTime})}catch(e){}}
+function msHandlers(){if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,set=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
+  set('play',()=>au.play());set('pause',()=>au.pause());set('previoustrack',prevT);set('nexttrack',()=>nextT(true));
+  set('seekbackward',null);set('seekforward',null);set('seekto',e=>{au.currentTime=e.seekTime})}
+msHandlers();
 let seeking=false;const sk=$('#seek');
 sk.oninput=()=>{seeking=true;sk.style.setProperty('--p',(sk.value/10)+'%');$('#tCur').textContent=fmt(sk.value/1000*(au.duration||0))};
 sk.onchange=()=>{if(au.duration)au.currentTime=sk.value/1000*au.duration;seeking=false};
